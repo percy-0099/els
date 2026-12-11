@@ -1,0 +1,92 @@
+<header class="bg-lena text-crema text-center px-4 py-6">
+  <img src="img/logo.jpg" alt="Entre Leña y Sabor" class="mx-auto w-72 max-w-full rounded-xl">
+  <p class="mt-3 font-bold">Atendemos de 12:00 m. a 00:00</p>
+  <p class="text-sm opacity-80">Mz J Lt 8 Sector 3, Villa Los Reyes. Ref.: Panamericana Norte km 36.5, paradero Flecha</p>
+</header>
+
+<div class="sticky top-0 z-10 bg-crema shadow-md px-3 py-2">
+  <input type="search" aria-label="Buscar en la carta" placeholder="Buscar un plato o bebida" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" class="w-full max-w-5xl mx-auto block rounded-full bg-white px-4 py-2">
+  <nav class="flex gap-2 overflow-x-auto mt-2 max-w-5xl mx-auto" aria-label="Categorías">
+    @for (c of categorias(); track c.id) { <a [href]="'#' + c.id" (click)="$event.preventDefault(); ir(c.id)" class="shrink-0 rounded-full border-2 border-fuego px-3 py-1 text-sm font-bold text-fuego">{{ c.nombre }}</a> }
+  </nav>
+</div>
+
+<main class="max-w-5xl mx-auto px-4 pb-32">
+  @for (c of categorias(); track c.id) {
+    <section [id]="c.id" class="pt-8 scroll-mt-28">
+      <h2 class="font-titulo text-3xl text-fuego mb-3">{{ c.nombre }}</h2>
+      @if (c.img) { <img [src]="'img/' + c.img + '.jpg'" alt="" loading="lazy" class="w-full h-44 object-cover rounded-2xl mb-3"> }
+      <ul class="grid gap-3 md:grid-cols-2">
+        @for (p of c.productos; track p.id) {
+          <li class="flex gap-3 bg-white rounded-2xl p-3">
+            @if (p.img) { <img [src]="p.img" [alt]="p.nombre" loading="lazy" class="size-24 rounded-xl object-cover shrink-0"> }
+            <div class="flex-1">
+              <h3 class="font-extrabold leading-tight">{{ p.nombre }}</h3>
+              <p class="text-sm text-gris">{{ p.desc }}</p>
+              <div class="flex items-center justify-between mt-2">
+                <span class="font-titulo text-xl text-fuego">S/ {{ p.precio | number:'1.2-2' }}</span>
+                <button (click)="abrir(p)" class="rounded-full bg-fuego text-white font-bold px-4 py-2">Añadir</button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty { <p class="py-10 text-center">No encontramos “{{ busqueda() }}”. <button class="underline font-bold" (click)="busqueda.set('')">Ver toda la carta</button></p> }
+  <p class="mt-10 text-sm text-gris">Delivery: gratis hasta 4 minutos; desde 5 minutos, S/ 3.00 a S/ 5.00 según el tiempo estimado. Pagos: efectivo, Yape, Plin, BCP, BBVA y tarjetas.</p>
+</main>
+
+@if (cantidad()) {
+  <button (click)="verCarrito.set(true)" class="fixed bottom-0 inset-x-0 z-20 flex justify-between bg-lena text-crema font-extrabold px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <span>Ver pedido ({{ cantidad() }})</span><span>S/ {{ subtotal() | number:'1.2-2' }}</span>
+  </button>
+}
+
+@if (detalle(); as p) {
+  <div class="fixed inset-0 z-30 bg-black/60 flex items-end justify-center" (click)="detalle.set(null)">
+    <div role="dialog" aria-modal="true" [attr.aria-label]="p.nombre" (click)="$event.stopPropagation()" class="w-full max-w-md bg-crema rounded-t-3xl p-5 space-y-3">
+      <h2 class="font-titulo text-2xl">{{ p.nombre }}</h2>
+      @if (p.opciones) {
+        <fieldset><legend class="font-bold">Elige una opción (obligatorio)</legend>
+          @for (o of p.opciones; track o) { <label class="flex gap-2 py-2"><input type="radio" name="op" [value]="o" [(ngModel)]="opcion">{{ o }}</label> }
+        </fieldset>
+      }
+      <label class="block font-bold">Observaciones<input [(ngModel)]="nota" class="block w-full rounded-lg bg-white p-2 font-normal"></label>
+      <label class="block font-bold">Cantidad<input type="number" min="1" [(ngModel)]="cant" class="block w-24 rounded-lg bg-white p-2"></label>
+      <button (click)="agregar(p)" [disabled]="(p.opciones && !opcion) || !(cant >= 1)" class="w-full rounded-full bg-fuego text-white font-bold py-3 disabled:opacity-40">Añadir al pedido</button>
+      <button (click)="detalle.set(null)" class="w-full py-2 underline">Cancelar</button>
+    </div>
+  </div>
+}
+
+@if (verCarrito()) {
+  <div role="dialog" aria-modal="true" aria-label="Tu pedido" class="fixed inset-0 z-30 overflow-y-auto bg-crema p-4">
+    <div class="max-w-md mx-auto space-y-3">
+      <button (click)="verCarrito.set(false)" class="font-bold underline">Seguir viendo la carta</button>
+      <h2 class="font-titulo text-3xl text-fuego">Tu pedido</h2>
+      @for (l of lineas(); track l.key) {
+        <div class="bg-white rounded-xl p-3 flex justify-between gap-3">
+          <div><b>{{ l.nombre }}</b><p class="text-sm text-gris">{{ l.opcion }} {{ l.nota }}</p>S/ {{ l.cant * l.precio | number:'1.2-2' }}</div>
+          <div class="flex items-center gap-3"><button class="size-9 rounded-full border" aria-label="Quitar uno" (click)="cambiar(l.key, -1)">−</button>{{ l.cant }}<button class="size-9 rounded-full border" aria-label="Agregar uno" (click)="cambiar(l.key, 1)">+</button></div>
+        </div>
+      } @empty { <p>Tu pedido está vacío. Añade platos desde la carta.</p> }
+      <div class="grid grid-cols-2 gap-2">
+        <button (click)="modo = 'local'" [attr.aria-pressed]="modo === 'local'" class="rounded-lg border-2 border-fuego p-2 font-bold aria-pressed:bg-fuego aria-pressed:text-white">Comer en local</button>
+        <button (click)="modo = 'delivery'" [attr.aria-pressed]="modo === 'delivery'" class="rounded-lg border-2 border-fuego p-2 font-bold aria-pressed:bg-fuego aria-pressed:text-white">Delivery</button>
+      </div>
+      @if (modo === 'local') {
+        <label class="block">Número de mesa<input type="number" min="1" [(ngModel)]="mesa" class="block w-full rounded-lg bg-white p-2"></label>
+      } @else {
+        <label class="block">Nombre<input [(ngModel)]="nombre" class="block w-full rounded-lg bg-white p-2"></label>
+        <label class="block">Teléfono<input type="tel" [(ngModel)]="telefono" class="block w-full rounded-lg bg-white p-2"></label>
+        <label class="block">Dirección<input [(ngModel)]="direccion" class="block w-full rounded-lg bg-white p-2"></label>
+        <label class="block">Referencia<input [(ngModel)]="referencia" class="block w-full rounded-lg bg-white p-2"></label>
+      }
+      <label class="block">Método de pago<select [(ngModel)]="pago" class="block w-full rounded-lg bg-white p-2">@for (m of pagos; track m) { <option>{{ m }}</option> }</select></label>
+      <p class="font-titulo text-2xl">Subtotal: S/ {{ subtotal() | number:'1.2-2' }}</p>
+      @if (modo === 'delivery') { <p class="text-sm">El costo de delivery lo confirma el restaurante.</p> }
+      <button (click)="enviar()" [disabled]="!valido()" class="w-full rounded-full bg-green-700 text-white font-bold py-3 disabled:opacity-40">Abrir WhatsApp con mi pedido</button>
+      <p class="text-sm text-gris">Revisa el mensaje y pulsa Enviar. El pedido queda pendiente hasta que el restaurante lo confirme.</p>
+    </div>
+  </div>
+}

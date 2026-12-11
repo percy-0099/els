@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@theme { --color-lena:#251b18; --color-fuego:#a8241b; --color-brasa:#e87b2b; --color-crema:#fff5e9; --color-tinta:#2b2522; --color-gris:#6b625e;
+  --font-sans:"Nunito Sans",sans-serif; --font-titulo:"Lilita One",sans-serif; }
+html{scroll-behavior:smooth} body{background:var(--color-crema);color:var(--color-tinta)}
+:focus-visible{outline:3px solid var(--color-brasa);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
